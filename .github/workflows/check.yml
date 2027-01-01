@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every level and elective has a task
+        run: |
+          sections=$(grep -cE '^(### Level|## Elective)' README.md)
+          tasks=$(grep -c '^\*\*Task:\*\*' README.md)
+          echo "sections=$sections tasks=$tasks"
+          test "$sections" -eq "$tasks"
+      - name: No duplicate links
+        run: |
+          dups=$(grep -oE '\]\(https?://[^)]+\)' README.md | sort | uniq -d)
+          if [ -n "$dups" ]; then echo "$dups"; exit 1; fi
+
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: --no-progress --max-retries 3 --timeout 30 --accept 200,403,429 README.md
+          fail: true
